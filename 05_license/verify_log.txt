@@ -1,0 +1,98 @@
+18715 《社区诊所排班与候补看板》验收实测日志
+========================================================================
+记录时间：2026-12-23 13:52–14:00 (CST)
+运行环境：WSL2 Ubuntu / node v22.22.3 / npm 10.9.8 / Playwright chromium headless / 单机 4 核
+干净目录：/tmp/clean_18715（从交付包根目录拷贝，排除 node_modules/.next/test-results/dev.db/prisma/dev.db/.env）
+  步骤：npm ci → prisma migrate deploy → npm run seed → npm run build → node run_verify.mjs
+
+第 1 节 · 干净目录复现（关键行，去 npm 安装流水）
+------------------------------------------------------------------------
+[13:52:49] 拷贝源码（排除 node_modules/.next/test-results/dev.db）
+[13:52:52] node=v22.22.3 npm=10.9.8
+[13:52:52] == npm ci 02_starter
+[13:53:04] npm ci 02_starter exit=0
+[13:53:04] == npm ci 03_reference
+[13:53:17] npm ci 03_reference exit=0
+[13:53:17] == npm ci 04_verifier
+[13:53:19] npm ci 04_verifier exit=0
+[13:53:19] == 03_reference typecheck + build
+> clinic-schedule-reference@1.0.0 seed
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+> clinic-schedule-reference@1.0.0 build
+[13:53:46] reference build exit=0
+[13:53:46] == 02_starter typecheck + build
+> clinic-schedule-starter@1.0.0 seed
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+> clinic-schedule-starter@1.0.0 build
+[13:54:10] starter build exit=0
+[13:54:10] == run_verify --target ../03_reference
+[verify] 构建 ../03_reference
+> clinic-schedule-reference@1.0.0 build
+[verify] 迁移与种子
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] 服务就绪 http://127.0.0.1:3100
+[verify] 单元测试
+[verify] 接口测试
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] 界面测试
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] unit  failed=0 passed=45 skipped=0
+[verify] api   failed=0 passed=31 skipped=0
+[verify] e2e   failed=0 passed=12 skipped=0
+[verify] summary: 0 failed, 88 passed (0 skipped)
+[13:54:39] verify(reference) exit=0
+[13:54:39] == run_verify --target ../02_starter
+[verify] 构建 ../02_starter
+> clinic-schedule-starter@1.0.0 build
+[verify] 迁移与种子
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] 服务就绪 http://127.0.0.1:3101
+[verify] 单元测试
+[verify] 接口测试
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] 界面测试
+{"seed":20261222,"doctors":6,"rooms":4,"shifts":140,"drafted":70,"vacant":2,"waitlist":12,"leaves":1,"dataSha256":"a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c"}
+[verify] unit  failed=2 passed=21 skipped=0
+[verify] api   failed=21 passed=10 skipped=0
+[verify] e2e   failed=11 passed=1 skipped=0
+[verify] summary: 34 failed, 32 passed (0 skipped)
+[13:58:54] verify(starter) exit=1
+[13:58:54] CLEAN_RUN_DONE
+
+第 2 节 · 参考解实测汇总
+------------------------------------------------------------------------
+verify(reference) exit=0：unit 0 failed / 45 passed；api 0 failed / 31 passed；e2e 0 failed / 12 passed；合计 88 passed / 0 failed
+种子一致性：dataSha256=a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c（与 02_input/data/meta.json 一致）
+
+第 3 节 · starter 基线对照
+------------------------------------------------------------------------
+verify(starter) exit=1：unit 2 failed / 21 passed；api 21 failed / 10 passed；e2e 11 failed / 1 passed；合计 34 failed / 32 passed
+对照口径：starter 通过 32 条（unit 21＝conflict 8+csv 6+week 7；api 10；e2e 1）即 R1 基线；34 条挂落在 R2/R3 行为（rollover/waitlist 两文件 2 条导入失败 + 接口 21 + 界面 11）
+
+第 4 节 · 性能实测（04_verifier/scripts/measure_performance.mjs，参考解，5 次取中位）
+------------------------------------------------------------------------
+首屏 /schedule?week=2026-12-21：86 ms（中位）/ 244 ms（最大）≤ 1500 ms 门槛
+POST /api/shifts 保存接口：9 ms（中位）/ 13 ms（最大）≤ 300 ms 门槛；5 次均 200
+网格格子数：84
+
+第 5 节 · 负例留数（反例变异，均在 /tmp 副本）
+------------------------------------------------------------------------
+N1 删除医生冲突判定：tests/unit/conflict.test.ts → 5 过 / 3 挂（共 8）
+     - 排班冲突检测（R1 基线） 同医生同时段命中医生冲突
+     - 排班冲突检测（R1 基线） 换诊室给同一医生仍然冲突（跨诊室抓医生冲突）
+     - 排班冲突检测（R1 基线） assertCanAssign 命中即抛 409
+N2 删除诊室占用判定：tests/unit/conflict.test.ts → 7 过 / 1 挂（共 8）
+     - 排班冲突检测（R1 基线） 同诊室同时段命中诊室冲突
+N3 删除候补等级优先（只按到达时间）：tests/unit/waitlist.test.ts → 8 过 / 2 挂（共 10）
+     - 候补队列排序 等级高者优先：后登记的 3 级排在先登记的 1 级之前
+     - 候补队列排序 稳定排序版与显式比较器版结果完全一致（等价实现）
+N4 删除跨周草稿的负载均衡：tests/unit/rollover.test.ts → 13 过 / 1 挂（共 14）
+     - 跨周草稿生成 每人每周班次数相对均衡（差不超过 2）
+N5 删除夜班避开前一晚（连续夜班校验）：tests/unit/rollover.test.ts → 13 过 / 1 挂（共 14）
+     - 跨周草稿生成 不出现同一医生连续两个自然日夜班
+N6 删除 CSV 引号转义：tests/unit/csv.test.ts → 5 过 / 1 挂（共 6）
+     - CSV 导出（R1 基线） 逗号/引号/换行被转义
+
+第 6 节 · 尚未跑到的项（诚实标注）
+------------------------------------------------------------------------
+本轮未做：Node 20 LTS 下的复跑（本机只有 node v22.22.3；Next 14 与 Prisma 5 声明支持 Node 18.17+/20，兼容口径按版本声明给出）

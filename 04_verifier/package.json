@@ -1,0 +1,16 @@
+{
+  "name": "clinic-schedule-verifier",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "verify": "node run_verify.mjs",
+    "unit": "vitest run",
+    "api": "playwright test tests/api",
+    "e2e": "playwright test tests/e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "vitest": "2.1.8",
+    "typescript": "5.7.2"
+  }
+}

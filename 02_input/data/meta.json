@@ -1,0 +1,13 @@
+{
+  "doctors": 6,
+  "leaves": 1,
+  "rooms": 4,
+  "seed": 20261222,
+  "sha256": "a475cc20e69db22e16f21086ca2ac6ad830186b00fe65f3ed0ded96981fc4d7c",
+  "shifts": 140,
+  "waitlist": 12,
+  "weeks": [
+    "2026-12-21",
+    "2026-12-28"
+  ]
+}

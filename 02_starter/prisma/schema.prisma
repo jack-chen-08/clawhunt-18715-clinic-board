@@ -1,0 +1,100 @@
+// 18715《社区诊所排班与候补看板》数据模型
+// 六张业务表：Doctor / Room / Shift / WaitlistEntry / Leave / AuditLog
+// 附通知表 Notification：候补自动补位与空缺通知留痕
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Doctor {
+  id            Int             @id @default(autoincrement())
+  code          String          @unique
+  name          String
+  title         String
+  level         Int
+  shifts        Shift[]
+  leaves        Leave[]
+  waits         WaitlistEntry[]
+  notifications Notification[]
+}
+
+model Room {
+  id     Int     @id @default(autoincrement())
+  code   String  @unique
+  name   String
+  shifts Shift[]
+}
+
+model Shift {
+  id        Int      @id @default(autoincrement())
+  date      String
+  period    String
+  roomId    Int
+  doctorId  Int?
+  status    String   @default("CONFIRMED")
+  version   Int      @default(1)
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  room      Room     @relation(fields: [roomId], references: [id])
+  doctor    Doctor?  @relation(fields: [doctorId], references: [id])
+
+  @@unique([date, period, roomId])
+  @@index([date, period])
+}
+
+model WaitlistEntry {
+  id        Int      @id @default(autoincrement())
+  date      String
+  period    String
+  doctorId  Int
+  level     Int
+  status    String   @default("WAITING")
+  createdAt DateTime @default(now())
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+
+  @@unique([date, period, doctorId])
+  @@index([date, period, status])
+}
+
+model Leave {
+  id        Int      @id @default(autoincrement())
+  doctorId  Int
+  date      String
+  period    String
+  reason    String
+  createdAt DateTime @default(now())
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+
+  @@unique([doctorId, date, period])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  date      String
+  period    String
+  shiftId   Int
+  doctorId  Int?
+  kind      String
+  message   String
+  createdAt DateTime @default(now())
+  doctor    Doctor?  @relation(fields: [doctorId], references: [id])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actor     String
+  action    String
+  entity    String
+  entityId  String
+  before    String?
+  after     String?
+  at        DateTime @default(now())
+
+  @@index([at])
+}
